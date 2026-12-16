@@ -15,6 +15,7 @@
 #include <V3d_View.hxx>
 #include <AIS_InteractiveContext.hxx>
 #include <AIS_Shape.hxx>
+#include <BRepBuilderAPI_MakePolygon.hxx>
 // gprops
 #include <GProp_GProps.hxx>
 #include <BRepGProp.hxx>
@@ -26,7 +27,7 @@
 #include <TopoDS_Compound.hxx>
 #include <TopExp_Explorer.hxx>
 #include <GeomLProp_SLProps.hxx>
-
+#include <BRepOffsetAPI_ThruSections.hxx>
 //brep tools
 #include <BRep_Builder.hxx>
 #include <BRepTools.hxx>
@@ -3932,6 +3933,11 @@ namespace OCCTProxy {
 			MoveObject(h->AisShapeBindId, x, y, z, rel);
 		}
 
+		virtual void MoveObject(IManagedObjHandle^ h, Vector3d v, bool rel)
+		{
+			MoveObject(h->BindId, v.X, v.Y, v.Z, rel);
+		}
+
 		virtual void MoveObject(ITopObjHandle^ h, double x, double y, double z, bool rel)
 		{
 			MoveObject(h->BindId, x, y, z, rel);
@@ -4152,7 +4158,7 @@ namespace OCCTProxy {
 
 			TopoDS_Shape shape0 = Handle(AIS_Shape)::DownCast(object1)->Shape();
 			//auto compound = TopoDS::Compound(shape0);
-
+			shape0 = shape0.Located(object1->LocalTransformation());
 			int counter = 0;
 			for (TopExp_Explorer aExpFace(shape0, TopAbs_WIRE); aExpFace.More(); aExpFace.Next())
 			{
@@ -4211,6 +4217,116 @@ namespace OCCTProxy {
 			//myAISContext()->Display(new AIS_Shape(ret), true);
 		}
 
+		virtual IManagedObjHandle^ MakePyramid(array<Vector3d>^ bottom, array<Vector3d>^ top) {
+			
+			BRepBuilderAPI_MakePolygon bottomPoly;
+			for each (Vector3d t in bottom)
+			{
+				bottomPoly.Add(gp_Pnt(t.X, t.Y, t.Z));
+			}
+			bottomPoly.Close();
+			TopoDS_Wire bottomWire = bottomPoly.Wire();
+
+			
+			BRepBuilderAPI_MakePolygon topPoly;
+			for each (Vector3d t in top)
+			{
+				topPoly.Add(gp_Pnt(t.X, t.Y, t.Z));
+			}
+
+			topPoly.Close();
+			TopoDS_Wire topWire = topPoly.Wire();
+
+			BRepOffsetAPI_ThruSections loft(Standard_True, Standard_True);
+
+			loft.AddWire(bottomWire);
+			loft.AddWire(topWire);
+			loft.Build();
+
+			auto shape = loft.Shape();
+
+			auto ais = new AIS_Shape(shape);
+			myAISContext()->Display(ais, true);
+
+			ManagedObjHandle^ hhh = gcnew ManagedObjHandle();
+
+			auto hn = GetHandle(*ais);
+			hhh->FromObjHandle(hn);
+			return hhh;
+		}
+
+
+		virtual IManagedObjHandle^ MakePyramid(IManagedObjHandle^ bottom, IManagedObjHandle^ top) {
+			ObjHandle h = ObjHandle(bottom);
+			ObjHandle h2 = ObjHandle(top);
+
+			auto			 object1 = impl->findObject(h);
+			auto			 object2 = impl->findObject(h2);
+
+			TopoDS_Shape shape0 = Handle(AIS_Shape)::DownCast(object1)->Shape();
+			TopoDS_Shape shape1 = Handle(AIS_Shape)::DownCast(object2)->Shape();
+			//auto compound = TopoDS::Compound(shape0);
+			shape0 = shape0.Located(object1->LocalTransformation());
+			shape1 = shape1.Located(object2->LocalTransformation());
+			int counter = 0;
+
+			BRepOffsetAPI_ThruSections loft(Standard_True, Standard_True);
+			for (TopExp_Explorer aExpFace(shape0, TopAbs_WIRE); aExpFace.More(); aExpFace.Next())
+			{
+				const auto ttt = aExpFace.Current();
+				const auto& edgee = TopoDS::Wire(ttt);
+				auto tt = ttt.TShape();
+
+				if (edgee.IsNull())
+					continue;
+
+				TopoDS_Wire wire = TopoDS::Wire(aExpFace.Current());
+				loft.AddWire(wire);
+				break;
+			}
+
+			for (TopExp_Explorer aExpFace(shape1, TopAbs_WIRE); aExpFace.More(); aExpFace.Next())
+			{
+				const auto ttt = aExpFace.Current();
+				const auto& edgee = TopoDS::Wire(ttt);
+				auto tt = ttt.TShape();
+
+				if (edgee.IsNull())
+					continue;
+
+				TopoDS_Wire wire = TopoDS::Wire(aExpFace.Current());
+				loft.AddWire(wire);
+				break;
+			}
+
+			loft.Build();
+
+
+
+			//TopoDS_Shape frustum = loft.Shape();
+
+			auto shape = loft.Shape();
+			//BRepMesh_IncrementalMesh mesh(shape,0.00001);
+			/*bool fixShape = true;
+			if (fixShape) {
+				ShapeUpgrade_UnifySameDomain unif(shape, true, true, false);
+				unif.Build();
+				auto shape2 = unif.Shape();
+				shape = shape2;
+			}*/
+			auto ais = new AIS_Shape(shape);
+			myAISContext()->Display(ais, true);
+
+			ManagedObjHandle^ hhh = gcnew ManagedObjHandle();
+
+			auto hn = GetHandle(*ais);
+			hhh->FromObjHandle(hn);
+			return hhh;
+
+
+			//const auto ret = impl->MakeBoolFuse(h1, h2, fixShape);
+			//myAISContext()->Display(new AIS_Shape(ret), true);
+		}
 		virtual IManagedObjHandle^ MakePrismFromFace(IManagedObjHandle^ m, double height)
 		{
 			return MakePrismFromFace(m->AisShapeBindId, m, height);

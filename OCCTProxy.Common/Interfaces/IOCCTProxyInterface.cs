@@ -76,6 +76,7 @@ namespace OCCTProxy.Common.Interfaces
         IManagedObjHandle MakeDiff(IManagedObjHandle h1, IManagedObjHandle h2);
         IManagedObjHandle MakeCommon(IManagedObjHandle h1, IManagedObjHandle h2);
         void MoveObject(IManagedObjHandle h1, double x, double y, double z, bool rel);
+        void MoveObject(IManagedObjHandle h1, Vector3d v, bool rel);
         void MoveObject(ITopObjHandle h1, double x, double y, double z, bool rel);
         void RotateObject(IManagedObjHandle h1, double x, double y, double z, double rot, bool rel);
         void Erase(IManagedObjHandle h1, bool updateViewer = true);
@@ -99,6 +100,7 @@ namespace OCCTProxy.Common.Interfaces
         IManagedObjHandle MakeCone(double r1, double r2, double h);
         IManagedObjHandle MakeChamfer(IManagedObjHandle so, double r);
         IManagedObjHandle MakePrism(IManagedObjHandle managedObjHandle, Vector3d h);
+        IManagedObjHandle MakePyramid(IManagedObjHandle bottom, IManagedObjHandle top);
         IManagedObjHandle Clone(IManagedObjHandle so);
         IManagedObjHandle Clone(ITopObjHandle so);
         IManagedObjHandle Clone(int id);
@@ -137,6 +139,7 @@ namespace OCCTProxy.Common.Interfaces
         IManagedObjHandle AddWireDraft(double height);
         IManagedObjHandle ImportBlueprint(Blueprint blueprint);
         IManagedObjHandle ImportBlueprint(Blueprint3d blueprint);
+        IManagedObjHandle MakePyramid(Vector3d[] bottom, Vector3d[] top);
 
     }
 }

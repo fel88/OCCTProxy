@@ -17,7 +17,6 @@ proxy.RedrawView();
 
 var cs = proxy.MakeBox(0, 0, 0, 10, 20, 30);
 
-
 proxy.UpdateCurrentViewer();
 proxy.UpdateView();
 
